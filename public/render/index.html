@@ -4,28 +4,28 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Custom Video MP4 Renderer</title>
+<title>Custom Video MP4 Studio</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080b14;color:#fff;font-family:Arial,sans-serif}
-header{padding:16px 20px;border-bottom:1px solid #252b3a;font-weight:800}
+body{margin:0;background:#080b14;color:white;font-family:Arial,sans-serif}
+header{padding:18px 20px;border-bottom:1px solid #263247;font-weight:800}
 main{max-width:1000px;margin:auto;padding:18px}
-.panel{background:#111827;border:1px solid #263247;border-radius:16px;padding:16px;margin-bottom:16px}
+.panel{background:#111827;border:1px solid #263247;border-radius:18px;padding:18px;margin-bottom:18px}
 canvas{width:100%;display:block;background:#080b14;border-radius:12px}
-button{border:0;border-radius:10px;padding:14px 18px;background:#6366f1;color:white;font-weight:700;cursor:pointer}
+button{border:0;border-radius:12px;padding:14px 20px;background:#6366f1;color:white;font-size:16px;font-weight:bold}
 button:disabled{opacity:.4}
-.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
-#status{color:#a5b4fc;margin-top:14px;white-space:pre-wrap;line-height:1.6}
+.controls{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+#status{color:#a5b4fc;white-space:pre-wrap;line-height:1.6;margin-top:14px}
 small{color:#94a3b8}
-progress{width:100%;height:10px;margin-top:12px}
+progress{width:100%;height:12px;margin-top:15px}
 </style>
 </head>
 <body>
 <header>CUSTOM VIDEO · MP4 STUDIO</header>
 <main>
 <div class="panel">
-<h2 id="title">MP4 Video Renderer</h2>
-<p id="description">Browser-based video rendering</p>
+<h2 id="title">Video Renderer</h2>
+<p id="description">Storyboard animation</p>
 <canvas id="screen" width="1280" height="720"></canvas>
 <div class="controls">
 <button id="preview">Preview</button>
@@ -37,7 +37,7 @@ progress{width:100%;height:10px;margin-top:12px}
 <div class="panel">
 <b>Output Configuration</b>
 <p><small id="info">MP4 · H.264 · 1280 × 720</small></p>
-<p><small>Encoder: FFmpeg.wasm · Output: .mp4</small></p>
+<small>Browser Canvas + FFmpeg.wasm</small>
 </div>
 </main>
 
@@ -52,58 +52,81 @@ const progress=document.getElementById("progress");
 const renderButton=document.getElementById("render");
 const previewButton=document.getElementById("preview");
 
-let storyboard;
-let animationId=null;
+let storyboard=null;
 let ffmpeg=null;
+let animationId=null;
 let busy=false;
 
 function decodeStoryboard(){
  const encoded=new URLSearchParams(location.search).get("s");
- if(!encoded)throw Error("Storyboard tidak ditemukan. Buka halaman melalui MCP create_video.");
+ if(!encoded)throw Error("Data storyboard tidak ditemukan. Buka URL render_url dari MCP.");
+
  const normalized=encoded.replace(/-/g,"+").replace(/_/g,"/");
  const binary=atob(normalized);
  const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
  return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-function scenes(){
- return Array.isArray(storyboard.scenes)&&storyboard.scenes.length
- ?storyboard.scenes
- :[{title:storyboard.topic||"Video",description:storyboard.action||"",duration:storyboard.duration_s||8}];
+function getScenes(){
+ if(Array.isArray(storyboard.scenes)&&storyboard.scenes.length){
+  return storyboard.scenes;
+ }
+ return [{
+  subject:storyboard.topic||storyboard.title||"Video",
+  action:storyboard.action||"",
+  duration_s:storyboard.duration_s||8
+ }];
+}
+
+function getDuration(){
+ return getScenes().reduce(
+  (sum,scene)=>sum+Math.max(.1,Number(scene.duration_s)||1),0
+ );
 }
 
 function wrapText(text,x,y,maxWidth,lineHeight){
  const words=String(text||"").split(/\s+/);
- let line="",lines=[];
+ let line="";
+ const lines=[];
+
  for(const word of words){
   const test=line?line+" "+word:word;
   if(ctx.measureText(test).width>maxWidth&&line){
-   lines.push(line);line=word;
+   lines.push(line);
+   line=word;
   }else line=test;
  }
  if(line)lines.push(line);
+
  const start=y-(lines.length-1)*lineHeight/2;
- lines.forEach((v,i)=>ctx.fillText(v,x,start+i*lineHeight));
+ lines.forEach((value,i)=>ctx.fillText(value,x,start+i*lineHeight));
 }
 
 function draw(time){
  const w=canvas.width,h=canvas.height;
- const list=scenes();
- const total=list.reduce((a,s)=>a+Math.max(1,Number(s.duration)||1),0);
+ const list=getScenes();
+ const total=getDuration();
  const elapsed=(time/1000)%total;
- let current=0,scene=list[0];
 
- for(const s of list){
-  const duration=Math.max(1,Number(s.duration)||1);
-  if(elapsed<current+duration){scene=s;break}
+ let current=0;
+ let scene=list[0];
+
+ for(const item of list){
+  const duration=Math.max(.1,Number(item.duration_s)||1);
+  if(elapsed<current+duration){
+   scene=item;
+   break;
+  }
   current+=duration;
  }
 
  const index=list.indexOf(scene);
  const hue=(210+index*43)%360;
+
  const gradient=ctx.createLinearGradient(0,0,w,h);
  gradient.addColorStop(0,`hsl(${hue},65%,13%)`);
  gradient.addColorStop(1,`hsl(${(hue+55)%360},70%,5%)`);
+
  ctx.fillStyle=gradient;
  ctx.fillRect(0,0,w,h);
 
@@ -116,25 +139,31 @@ function draw(time){
   ctx.fill();
  }
 
+ const subject=scene.subject||scene.title||storyboard.topic||storyboard.title||"Untitled";
+ const caption=scene.caption||scene.action||storyboard.action||"";
+
  ctx.save();
  ctx.translate(w/2,h/2);
- const scale=1+Math.sin(time*.002)*.025;
- ctx.scale(scale,scale);
+ ctx.scale(1+Math.sin(time*.002)*.025,1+Math.sin(time*.002)*.025);
+
  ctx.textAlign="center";
  ctx.fillStyle="#fff";
- ctx.font="bold 65px Arial";
- wrapText(scene.title||storyboard.topic||"Untitled",0,-35,1050,75);
- ctx.font="27px Arial";
+ ctx.font="bold 62px Arial";
+ wrapText(subject,0,-35,1050,75);
+
+ ctx.font="26px Arial";
  ctx.fillStyle="#cbd5e1";
- wrapText(scene.description||scene.action||storyboard.action||"",0,80,950,42);
+ wrapText(caption,0,80,950,42);
  ctx.restore();
 
  ctx.fillStyle="rgba(255,255,255,.7)";
  ctx.font="18px Arial";
  ctx.textAlign="left";
  ctx.fillText("CUSTOM VIDEO",40,h-38);
+
  ctx.textAlign="right";
  ctx.fillText("SCENE "+(index+1)+" / "+list.length,w-40,h-38);
+
  ctx.fillStyle="rgba(255,255,255,.2)";
  ctx.fillRect(0,h-8,w,8);
  ctx.fillStyle="#818cf8";
@@ -157,27 +186,44 @@ function preview(){
  status.textContent="Preview berjalan.";
 }
 
+/* PERBAIKAN UTAMA: Worker FFmpeg dijadikan Blob URL */
 async function loadFFmpeg(){
  if(ffmpeg)return ffmpeg;
 
- status.textContent="Memuat FFmpeg MP4 encoder...";
- ffmpeg=new FFmpeg();
+ status.textContent="Mengunduh FFmpeg dan menyiapkan encoder...";
 
- ffmpeg.on("log",({message})=>{
+ const instance=new FFmpeg();
+
+ instance.on("log",({message})=>{
   if(message)status.textContent="FFmpeg: "+message.slice(-180);
  });
 
- ffmpeg.on("progress",({progress:p})=>{
+ instance.on("progress",({progress:p})=>{
   progress.value=Math.max(0,Math.min(100,Math.round(p*100)));
  });
 
- const base="https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
+ const coreBase="https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
+ const workerSource="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/worker.js";
 
- await ffmpeg.load({
-  coreURL:await toBlobURL(base+"/ffmpeg-core.js","text/javascript"),
-  wasmURL:await toBlobURL(base+"/ffmpeg-core.wasm","application/wasm")
+ const coreURL=await toBlobURL(
+  coreBase+"/ffmpeg-core.js","text/javascript"
+ );
+
+ const wasmURL=await toBlobURL(
+  coreBase+"/ffmpeg-core.wasm","application/wasm"
+ );
+
+ const classWorkerURL=await toBlobURL(
+  workerSource,"text/javascript"
+ );
+
+ await instance.load({
+  coreURL,
+  wasmURL,
+  classWorkerURL
  });
 
+ ffmpeg=instance;
  return ffmpeg;
 }
 
@@ -189,57 +235,57 @@ function recordCanvas(duration){
   }
 
   const stream=canvas.captureStream(30);
-  const mimeTypes=[
+  const types=[
    "video/webm;codecs=vp9",
    "video/webm;codecs=vp8",
    "video/webm"
   ];
-  const mime=mimeTypes.find(t=>MediaRecorder.isTypeSupported(t));
+
+  const mime=types.find(type=>MediaRecorder.isTypeSupported(type));
 
   if(!mime){
-   stream.getTracks().forEach(t=>t.stop());
-   reject(Error("Format rekaman browser tidak didukung."));
+   stream.getTracks().forEach(track=>track.stop());
+   reject(Error("Format rekaman tidak didukung."));
    return;
   }
 
-  let recorder;
-  try{
-   recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000});
-  }catch(e){
-   stream.getTracks().forEach(t=>t.stop());
-   reject(e);
-   return;
-  }
+  const recorder=new MediaRecorder(stream,{
+   mimeType:mime,
+   videoBitsPerSecond:3000000
+  });
 
   const chunks=[];
-  let start;
+  const start=performance.now();
 
-  recorder.ondataavailable=e=>{
-   if(e.data&&e.data.size)chunks.push(e.data);
+  recorder.ondataavailable=event=>{
+   if(event.data&&event.data.size)chunks.push(event.data);
   };
 
   recorder.onerror=()=>{
-   stream.getTracks().forEach(t=>t.stop());
-   reject(Error("Perekaman browser gagal."));
+   stream.getTracks().forEach(track=>track.stop());
+   reject(Error("Perekaman video gagal."));
   };
 
   recorder.onstop=()=>{
-   stream.getTracks().forEach(t=>t.stop());
+   stream.getTracks().forEach(track=>track.stop());
    resolve(new Blob(chunks,{type:recorder.mimeType}));
   };
 
   recorder.start(1000);
-  start=performance.now();
 
   function frame(now){
    const elapsed=(now-start)/1000;
    draw(now);
-   status.textContent="Merekam animasi: "+Math.min(100,Math.floor(elapsed/duration*100))+"%";
+
+   status.textContent=
+    "Merekam video: "+
+    Math.min(100,Math.floor(elapsed/duration*100))+"%";
 
    if(elapsed>=duration){
     recorder.stop();
     return;
    }
+
    animationId=requestAnimationFrame(frame);
   }
 
@@ -250,19 +296,19 @@ function recordCanvas(duration){
 async function convertToMP4(blob){
  const encoder=await loadFFmpeg();
 
- status.textContent="Menyiapkan file video untuk konversi...";
+ status.textContent="Menyiapkan file video...";
  const input=new Uint8Array(await blob.arrayBuffer());
 
  await encoder.writeFile("input.webm",input);
 
- status.textContent="Mengonversi video menjadi MP4 H.264...";
+ status.textContent="Mengonversi menjadi MP4 H.264...";
  progress.value=0;
 
- let result=await encoder.exec([
+ const result=await encoder.exec([
   "-i","input.webm",
   "-c:v","libx264",
   "-preset","ultrafast",
-  "-crf","26",
+  "-crf","27",
   "-pix_fmt","yuv420p",
   "-movflags","+faststart",
   "-an",
@@ -270,25 +316,13 @@ async function convertToMP4(blob){
  ]);
 
  if(result!==0){
-  try{await encoder.deleteFile("output.mp4")}catch(e){}
-  status.textContent="Encoder H.264 tidak tersedia. Mencoba encoder MP4 alternatif...";
-  result=await encoder.exec([
-   "-i","input.webm",
-   "-c:v","mpeg4",
-   "-q:v","5",
-   "-pix_fmt","yuv420p",
-   "-an",
-   "-movflags","+faststart",
-   "output.mp4"
-  ]);
+  throw Error("Konversi H.264 gagal. Periksa dukungan encoder FFmpeg.");
  }
-
- if(result!==0)throw Error("FFmpeg gagal menghasilkan MP4.");
 
  const output=await encoder.readFile("output.mp4");
  const mp4=new Blob([output],{type:"video/mp4"});
 
- if(mp4.size===0)throw Error("File MP4 kosong.");
+ if(!mp4.size)throw Error("File MP4 kosong.");
 
  try{await encoder.deleteFile("input.webm")}catch(e){}
  try{await encoder.deleteFile("output.mp4")}catch(e){}
@@ -298,6 +332,7 @@ async function convertToMP4(blob){
 
 async function renderMP4(){
  if(busy)return;
+
  busy=true;
  renderButton.disabled=true;
  previewButton.disabled=true;
@@ -307,26 +342,22 @@ async function renderMP4(){
  try{
   if(!storyboard)throw Error("Storyboard belum tersedia.");
 
-  const duration=Math.min(1200,Math.max(1,Number(storyboard.duration_s)||8));
+  const duration=getDuration();
 
   if(duration>120){
-   throw Error("Durasi lebih dari 120 detik dibatasi untuk mengurangi risiko kehabisan memori Android.");
-  }
-
-  const scenesDuration=scenes().reduce((a,s)=>a+Math.max(1,Number(s.duration)||1),0);
-  if(scenesDuration>0&&scenesDuration!==duration){
-   storyboard.duration_s=scenesDuration;
+   throw Error("Durasi maksimal 120 detik untuk perangkat Android.");
   }
 
   status.textContent="Memulai proses render...";
   const webm=await recordCanvas(duration);
 
-  status.textContent="Rekaman selesai. Memulai konversi MP4...";
+  status.textContent="Rekaman selesai. Menyiapkan MP4...";
   const mp4=await convertToMP4(webm);
 
   const url=URL.createObjectURL(mp4);
   const link=document.createElement("a");
-  const filename=(storyboard.topic||"custom-video")
+
+  const filename=(storyboard.title||storyboard.topic||"custom-video")
    .replace(/[^a-z0-9-_]/gi,"_").slice(0,70);
 
   link.href=url;
@@ -336,9 +367,9 @@ async function renderMP4(){
   link.remove();
 
   status.textContent=
-   "SELESAI: MP4 BERHASIL DIBUAT\n"+
+   "RENDER BERHASIL\n"+
    "Format: MP4\n"+
-   "Codec: H.264 jika encoder tersedia\n"+
+   "Video codec: H.264\n"+
    "Ukuran: "+(mp4.size/1024/1024).toFixed(2)+" MB\n"+
    "File: "+filename+".mp4";
 
@@ -356,14 +387,20 @@ async function renderMP4(){
 
 try{
  storyboard=decodeStoryboard();
- document.getElementById("title").textContent=
-  storyboard.topic||storyboard.title||"Custom Video";
+
+ const title=storyboard.title||storyboard.topic||"Custom Video";
+ const firstScene=getScenes()[0];
+
+ document.getElementById("title").textContent=title;
  document.getElementById("description").textContent=
-  storyboard.action||storyboard.description||"Storyboard siap dirender.";
+  firstScene.action||storyboard.action||"Storyboard siap dirender.";
+
  document.getElementById("info").textContent=
-  "MP4 · H.264 · 1280 × 720 · "+(storyboard.duration_s||8)+" detik";
+  "MP4 · H.264 · 1280 × 720 · "+getDuration().toFixed(1)+" detik";
+
  draw(0);
  status.textContent="Storyboard berhasil dimuat. Siap membuat MP4.";
+
 }catch(error){
  status.textContent="GAGAL MEMUAT STORYBOARD\n"+error.message;
  renderButton.disabled=true;
