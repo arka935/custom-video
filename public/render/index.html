@@ -3,63 +3,226 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Custom Video MP4 Studio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b14">
+<title>Custom Video Studio</title>
 <style>
+:root{
+ --bg:#080b14;--panel:#111827;--border:#273449;
+ --text:#f8fafc;--muted:#94a3b8;--accent:#6366f1;
+ --accent2:#818cf8;--success:#22c55e;--danger:#ef4444;
+}
 *{box-sizing:border-box}
-body{margin:0;background:#080b14;color:white;font-family:Arial,sans-serif}
-header{padding:18px 20px;border-bottom:1px solid #263247;font-weight:800}
-main{max-width:1000px;margin:auto;padding:18px}
-.panel{background:#111827;border:1px solid #263247;border-radius:18px;padding:18px;margin-bottom:18px}
-canvas{width:100%;display:block;background:#080b14;border-radius:12px}
-button{border:0;border-radius:12px;padding:14px 20px;background:#6366f1;color:white;font-size:16px;font-weight:bold}
-button:disabled{opacity:.4}
-.controls{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
-#status{color:#a5b4fc;white-space:pre-wrap;line-height:1.6;margin-top:14px}
-small{color:#94a3b8}
-progress{width:100%;height:12px;margin-top:15px}
+body{
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:system-ui,-apple-system,Arial,sans-serif;
+ min-height:100vh;
+}
+header{
+ position:sticky;top:0;z-index:5;
+ background:#0b1020ee;backdrop-filter:blur(14px);
+ border-bottom:1px solid var(--border);
+ padding:16px 20px;
+ display:flex;align-items:center;justify-content:space-between;
+}
+.brand{font-size:17px;font-weight:850;letter-spacing:.5px}
+.version{font-size:11px;color:var(--muted)}
+main{width:min(100%,1050px);margin:auto;padding:18px}
+.panel{
+ background:var(--panel);border:1px solid var(--border);
+ border-radius:18px;padding:18px;margin-bottom:16px;
+}
+h1{font-size:25px;margin:0 0 8px;overflow-wrap:anywhere}
+h2{font-size:17px;margin:0 0 14px}
+p{line-height:1.55}
+.muted{color:var(--muted);font-size:13px}
+canvas{
+ display:block;width:100%;height:auto;
+ background:#080b14;border-radius:12px;
+}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button,select{
+ border:1px solid var(--border);border-radius:11px;
+ padding:12px 15px;font-size:14px;font-weight:700;
+}
+button{background:var(--accent);color:white;cursor:pointer}
+button.secondary{background:#202b40}
+button.success{background:#15803d}
+button:disabled{opacity:.4;cursor:not-allowed}
+select{
+ width:100%;background:#0b1220;color:white;
+ outline:none;
+}
+label{display:block;color:#cbd5e1;font-size:12px;margin-bottom:7px}
+.settings{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:12px;margin-top:15px;
+}
+.status{
+ background:#0b1220;border:1px solid var(--border);
+ padding:14px;border-radius:12px;margin-top:15px;
+ color:#c7d2fe;font-size:13px;line-height:1.6;
+ white-space:pre-wrap;overflow-wrap:anywhere;
+}
+progress{width:100%;height:12px;margin-top:14px;accent-color:var(--accent)}
+.progress-label{display:flex;justify-content:space-between;margin-top:8px}
+video{width:100%;display:block;border-radius:12px;background:#000;margin-top:12px}
+.scene-list{display:grid;gap:8px;margin-top:12px}
+.scene{
+ background:#0b1220;border:1px solid var(--border);
+ border-radius:10px;padding:12px;
+}
+.scene strong{font-size:13px}
+.scene p{font-size:12px;color:var(--muted);margin:5px 0 0}
+.scene.active{border-color:var(--accent2)}
+.badge{
+ display:inline-block;padding:4px 9px;border-radius:20px;
+ background:#252b50;color:#c7d2fe;font-size:11px;font-weight:700;
+}
+#downloadLink{display:none;text-decoration:none}
+#downloadLink button{background:#15803d;width:100%;margin-top:12px}
+.footer{text-align:center;color:#64748b;font-size:11px;padding:20px}
+@media(max-width:600px){
+ main{padding:12px}
+ .panel{padding:14px}
+ .settings{grid-template-columns:1fr 1fr}
+ h1{font-size:21px}
+ header{padding:14px}
+}
 </style>
 </head>
 <body>
-<header>CUSTOM VIDEO · MP4 STUDIO</header>
+<header>
+ <div class="brand">CUSTOM VIDEO STUDIO</div>
+ <div class="version">MP4 RENDERER · V2.0</div>
+</header>
+
 <main>
-<div class="panel">
-<h2 id="title">Video Renderer</h2>
-<p id="description">Storyboard animation</p>
-<canvas id="screen" width="1280" height="720"></canvas>
-<div class="controls">
-<button id="preview">Preview</button>
-<button id="render">Render MP4</button>
-</div>
-<progress id="progress" value="0" max="100"></progress>
-<div id="status">Memuat storyboard...</div>
-</div>
-<div class="panel">
-<b>Output Configuration</b>
-<p><small id="info">MP4 · H.264 · 1280 × 720</small></p>
-<small>Browser Canvas + FFmpeg.wasm</small>
-</div>
+<section class="panel">
+ <div class="badge">STORYBOARD RENDERER</div>
+ <h1 id="videoTitle" style="margin-top:13px">Memuat video...</h1>
+ <p id="videoDescription" class="muted">Menyiapkan storyboard.</p>
+
+ <canvas id="canvas" width="1280" height="720"></canvas>
+
+ <div class="controls">
+  <button class="secondary" id="previewBtn">▶ Preview</button>
+  <button id="renderBtn">Render MP4</button>
+  <button class="secondary" id="stopPreviewBtn">Stop Preview</button>
+ </div>
+
+ <progress id="progress" value="0" max="100"></progress>
+ <div class="progress-label">
+  <span class="muted" id="progressText">Siap</span>
+  <span class="muted" id="progressPercent">0%</span>
+ </div>
+
+ <div class="status" id="status">Memuat storyboard...</div>
+
+ <a id="downloadLink" download="custom-video.mp4">
+  <button>⬇ Download MP4</button>
+ </a>
+
+ <div id="resultArea" style="display:none">
+  <h2 style="margin-top:20px">Hasil video</h2>
+  <video id="resultVideo" controls playsinline></video>
+ </div>
+</section>
+
+<section class="panel">
+ <h2>Pengaturan Render</h2>
+ <div class="settings">
+  <div>
+   <label for="resolution">Resolusi</label>
+   <select id="resolution">
+    <option value="1280x720">720p HD</option>
+    <option value="854x480">480p SD</option>
+    <option value="640x360">360p Mobile</option>
+   </select>
+  </div>
+  <div>
+   <label for="fps">Frame rate</label>
+   <select id="fps">
+    <option value="24">24 FPS</option>
+    <option value="30" selected>30 FPS</option>
+   </select>
+  </div>
+  <div>
+   <label for="quality">Kualitas</label>
+   <select id="quality">
+    <option value="30">Hemat memori</option>
+    <option value="27" selected>Seimbang</option>
+    <option value="23">Tinggi</option>
+   </select>
+  </div>
+ </div>
+ <p class="muted" id="configInfo">
+  MP4 · H.264 · 1280 × 720 · 30 FPS
+ </p>
+</section>
+
+<section class="panel">
+ <h2>Daftar Adegan</h2>
+ <div id="sceneList" class="scene-list"></div>
+</section>
+
+<section class="panel">
+ <h2>Informasi Sistem</h2>
+ <div class="settings">
+  <div><label>Format</label><b>MP4</b></div>
+  <div><label>Video codec</label><b>H.264</b></div>
+  <div><label>Encoder</label><b>FFmpeg WASM</b></div>
+ </div>
+ <p class="muted">
+  Proses encoding berlangsung di browser. Tidak ada API key yang diperlukan.
+  Audio tidak dibuat oleh renderer ini.
+ </p>
+</section>
 </main>
 
-<script type="module">
-import {FFmpeg} from "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js";
-import {toBlobURL} from "https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js";
+<div class="footer">CUSTOM VIDEO · BROWSER RENDER ENGINE</div>
 
-const canvas=document.getElementById("screen");
+<script type="module">
+import {FFmpeg} from
+ "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js";
+
+const $=id=>document.getElementById(id);
+
+const canvas=$("canvas");
 const ctx=canvas.getContext("2d");
-const status=document.getElementById("status");
-const progress=document.getElementById("progress");
-const renderButton=document.getElementById("render");
-const previewButton=document.getElementById("preview");
 
 let storyboard=null;
 let ffmpeg=null;
-let animationId=null;
+let previewFrame=null;
+let recordingFrame=null;
+let previewing=false;
 let busy=false;
+let resultURL=null;
+let workerBlobURL=null;
+
+const state={
+ scenes:[],
+ duration:0,
+ activeScene:0,
+ startTime:0
+};
+
+function setStatus(message){
+ $("status").textContent=message;
+}
+
+function setProgress(value,message){
+ const v=Math.max(0,Math.min(100,Math.round(value)));
+ $("progress").value=v;
+ $("progressPercent").textContent=v+"%";
+ if(message)$("progressText").textContent=message;
+}
 
 function decodeStoryboard(){
  const encoded=new URLSearchParams(location.search).get("s");
- if(!encoded)throw Error("Data storyboard tidak ditemukan. Buka URL render_url dari MCP.");
+ if(!encoded){
+  throw Error("Data storyboard tidak ditemukan. Buka URL render_url dari MCP.");
+ }
 
  const normalized=encoded.replace(/-/g,"+").replace(/_/g,"/");
  const binary=atob(normalized);
@@ -68,26 +231,37 @@ function decodeStoryboard(){
 }
 
 function getScenes(){
- if(Array.isArray(storyboard.scenes)&&storyboard.scenes.length){
-  return storyboard.scenes;
+ const input=Array.isArray(storyboard.scenes)?storyboard.scenes:[];
+ if(input.length){
+  return input.map((s,i)=>({
+   id:s.scene_id||i+1,
+   subject:s.subject||s.title||storyboard.topic||storyboard.title||"Adegan "+(i+1),
+   action:s.action||s.description||"",
+   caption:s.caption||"",
+   background:s.background||"",
+   mood:s.mood||"",
+   duration:Math.max(.2,Number(s.duration_s??s.duration)||1)
+  }));
  }
+
  return [{
-  subject:storyboard.topic||storyboard.title||"Video",
-  action:storyboard.action||"",
-  duration_s:storyboard.duration_s||8
+  id:1,
+  subject:storyboard.topic||storyboard.title||"Custom Video",
+  action:storyboard.action||storyboard.description||"",
+  caption:storyboard.caption||"",
+  background:"",
+  duration:Math.max(1,Number(storyboard.duration_s)||8)
  }];
 }
 
-function getDuration(){
- return getScenes().reduce(
-  (sum,scene)=>sum+Math.max(.1,Number(scene.duration_s)||1),0
- );
+function getTotalDuration(){
+ return state.scenes.reduce((sum,s)=>sum+s.duration,0);
 }
 
 function wrapText(text,x,y,maxWidth,lineHeight){
  const words=String(text||"").split(/\s+/);
- let line="";
  const lines=[];
+ let line="";
 
  for(const word of words){
   const test=line?line+" "+word:word;
@@ -99,175 +273,371 @@ function wrapText(text,x,y,maxWidth,lineHeight){
  if(line)lines.push(line);
 
  const start=y-(lines.length-1)*lineHeight/2;
- lines.forEach((value,i)=>ctx.fillText(value,x,start+i*lineHeight));
+ lines.forEach((v,i)=>ctx.fillText(v,x,start+i*lineHeight));
 }
 
-function draw(time){
- const w=canvas.width,h=canvas.height;
- const list=getScenes();
- const total=getDuration();
- const elapsed=(time/1000)%total;
-
+function findScene(elapsed){
  let current=0;
- let scene=list[0];
 
- for(const item of list){
-  const duration=Math.max(.1,Number(item.duration_s)||1);
-  if(elapsed<current+duration){
-   scene=item;
-   break;
+ for(let i=0;i<state.scenes.length;i++){
+  const scene=state.scenes[i];
+  if(elapsed<current+scene.duration){
+   return {scene,index:i,local:elapsed-current};
   }
-  current+=duration;
+  current+=scene.duration;
  }
 
- const index=list.indexOf(scene);
- const hue=(210+index*43)%360;
+ return {
+  scene:state.scenes[state.scenes.length-1],
+  index:state.scenes.length-1,
+  local:0
+ };
+}
 
+function draw(time,forceElapsed=null){
+ const w=canvas.width,h=canvas.height;
+ const total=getTotalDuration();
+
+ const elapsed=forceElapsed===null
+  ?(time/1000)%total
+  :Math.min(total,Math.max(0,forceElapsed));
+
+ const found=findScene(Math.min(elapsed,Math.max(0,total-.001)));
+ const scene=found.scene;
+ const index=found.index;
+ state.activeScene=index;
+
+ const hue=(215+index*43)%360;
  const gradient=ctx.createLinearGradient(0,0,w,h);
  gradient.addColorStop(0,`hsl(${hue},65%,13%)`);
- gradient.addColorStop(1,`hsl(${(hue+55)%360},70%,5%)`);
+ gradient.addColorStop(1,`hsl(${(hue+60)%360},70%,5%)`);
 
  ctx.fillStyle=gradient;
  ctx.fillRect(0,0,w,h);
 
- for(let i=0;i<65;i++){
+ // Partikel
+ for(let i=0;i<75;i++){
   const x=(i*173+time*.018)%w;
   const y=(i*97+Math.sin(time*.001+i)*35)%h;
-  ctx.fillStyle="rgba(255,255,255,.23)";
+  const radius=(i%3)+1;
+  ctx.fillStyle="rgba(255,255,255,.22)";
   ctx.beginPath();
-  ctx.arc(x,y,(i%3)+1,0,Math.PI*2);
+  ctx.arc(x,y,radius,0,Math.PI*2);
   ctx.fill();
  }
 
- const subject=scene.subject||scene.title||storyboard.topic||storyboard.title||"Untitled";
- const caption=scene.caption||scene.action||storyboard.action||"";
+ // Cahaya dekoratif
+ const glow=ctx.createRadialGradient(
+  w*.5,h*.5,10,w*.5,h*.5,w*.55
+ );
+ glow.addColorStop(0,"rgba(99,102,241,.12)");
+ glow.addColorStop(1,"rgba(99,102,241,0)");
+ ctx.fillStyle=glow;
+ ctx.fillRect(0,0,w,h);
+
+ // Animasi masuk dan keluar
+ const fadeIn=Math.min(1,found.local/.5);
+ const fadeOut=Math.min(1,(scene.duration-found.local)/.4);
+ const alpha=Math.max(0,Math.min(fadeIn,fadeOut));
 
  ctx.save();
+ ctx.globalAlpha=alpha;
  ctx.translate(w/2,h/2);
- ctx.scale(1+Math.sin(time*.002)*.025,1+Math.sin(time*.002)*.025);
+ const scale=1+Math.sin(time*.0015)*.018;
+ ctx.scale(scale,scale);
 
  ctx.textAlign="center";
  ctx.fillStyle="#fff";
- ctx.font="bold 62px Arial";
- wrapText(subject,0,-35,1050,75);
+ ctx.font="bold "+Math.round(w*.052)+"px Arial";
+ wrapText(scene.subject,0,-35,w*.82,Math.round(w*.06));
 
- ctx.font="26px Arial";
- ctx.fillStyle="#cbd5e1";
- wrapText(caption,0,80,950,42);
+ ctx.font=Math.round(w*.021)+"px Arial";
+ ctx.fillStyle="#dbeafe";
+ wrapText(scene.action,0,65,w*.78,Math.round(w*.032));
+
+ if(scene.caption){
+  ctx.font="bold "+Math.round(w*.019)+"px Arial";
+  ctx.fillStyle="#a5b4fc";
+  wrapText(scene.caption,0,h*.24,w*.8,Math.round(w*.03));
+ }
  ctx.restore();
 
+ // Identitas video
  ctx.fillStyle="rgba(255,255,255,.7)";
- ctx.font="18px Arial";
+ ctx.font=Math.max(12,Math.round(w*.014))+"px Arial";
  ctx.textAlign="left";
- ctx.fillText("CUSTOM VIDEO",40,h-38);
-
+ ctx.fillText("CUSTOM VIDEO",40,h-35);
  ctx.textAlign="right";
- ctx.fillText("SCENE "+(index+1)+" / "+list.length,w-40,h-38);
+ ctx.fillText(
+  "SCENE "+(index+1)+" / "+state.scenes.length,
+  w-40,h-35
+ );
 
+ // Timeline
  ctx.fillStyle="rgba(255,255,255,.2)";
  ctx.fillRect(0,h-8,w,8);
  ctx.fillStyle="#818cf8";
  ctx.fillRect(0,h-8,(elapsed/total)*w,8);
+
+ $("sceneList").querySelectorAll(".scene").forEach((el,i)=>{
+  el.classList.toggle("active",i===index);
+ });
 }
 
-function stopAnimation(){
- if(animationId)cancelAnimationFrame(animationId);
- animationId=null;
+function stopPreview(){
+ previewing=false;
+ if(previewFrame)cancelAnimationFrame(previewFrame);
+ previewFrame=null;
 }
 
-function animate(){
- draw(performance.now());
- animationId=requestAnimationFrame(animate);
+function startPreview(){
+ if(busy||!state.scenes.length)return;
+
+ stopPreview();
+ previewing=true;
+ const start=performance.now();
+
+ function frame(now){
+  if(!previewing)return;
+  const elapsed=((now-start)/1000)%state.duration;
+  draw(now,elapsed);
+  previewFrame=requestAnimationFrame(frame);
+ }
+ frame(start);
+ setStatus("Preview berjalan.");
 }
 
-function preview(){
- stopAnimation();
- animate();
- status.textContent="Preview berjalan.";
+function renderSceneList(){
+ $("sceneList").innerHTML="";
+
+ state.scenes.forEach((scene,i)=>{
+  const el=document.createElement("div");
+  el.className="scene";
+
+  const title=document.createElement("strong");
+  title.textContent="Adegan "+(i+1)+": "+scene.subject;
+
+  const detail=document.createElement("p");
+  detail.textContent=
+   scene.action+" · "+scene.duration.toFixed(1)+" detik";
+
+  el.append(title,detail);
+  $("sceneList").appendChild(el);
+ });
 }
 
-/* PERBAIKAN UTAMA: Worker FFmpeg dijadikan Blob URL */
+function updateConfig(){
+ const resolution=$("resolution").value;
+ const fps=$("fps").value;
+ const quality=$("quality").value;
+
+ $("configInfo").textContent=
+  "MP4 · H.264 · "+resolution+" · "+fps+" FPS · CRF "+quality;
+}
+
+async function fetchWithTimeout(url,timeout=90000){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),timeout);
+
+ try{
+  const response=await fetch(url,{
+   signal:controller.signal,
+   cache:"force-cache"
+  });
+  if(!response.ok)throw Error("HTTP "+response.status+" dari "+url);
+  return response;
+ }finally{
+  clearTimeout(timer);
+ }
+}
+
+async function downloadBlob(url,type,label){
+ const response=await fetchWithTimeout(url);
+ const length=Number(response.headers.get("content-length"))||0;
+
+ if(!response.body){
+  const blob=await response.blob();
+  setProgress(35,label+" selesai");
+  return URL.createObjectURL(blob);
+ }
+
+ const reader=response.body.getReader();
+ const chunks=[];
+ let received=0;
+
+ while(true){
+  const {done,value}=await reader.read();
+  if(done)break;
+
+  chunks.push(value);
+  received+=value.length;
+
+  if(length){
+   const pct=Math.min(35,Math.round(received/length*35));
+   setProgress(pct,label+" "+Math.round(received/1024/1024)+" MB");
+  }else{
+   $("progressText").textContent=
+    label+" "+Math.round(received/1024/1024)+" MB";
+  }
+ }
+
+ const blob=new Blob(chunks,{type});
+ return URL.createObjectURL(blob);
+}
+
 async function loadFFmpeg(){
- if(ffmpeg)return ffmpeg;
+ if(ffmpeg&&ffmpeg.loaded)return ffmpeg;
 
- status.textContent="Mengunduh FFmpeg dan menyiapkan encoder...";
+ setStatus(
+  "Menyiapkan FFmpeg...\n"+
+  "Worker: domain Vercel sendiri\n"+
+  "Core: mengunduh encoder"
+ );
 
  const instance=new FFmpeg();
 
  instance.on("log",({message})=>{
-  if(message)status.textContent="FFmpeg: "+message.slice(-180);
+  if(message){
+   $("progressText").textContent="FFmpeg: "+message.slice(-75);
+  }
  });
 
- instance.on("progress",({progress:p})=>{
-  progress.value=Math.max(0,Math.min(100,Math.round(p*100)));
+ instance.on("progress",({progress})=>{
+  const pct=Math.max(0,Math.min(100,Math.round(progress*100)));
+  $("progressText").textContent="Konversi video: "+pct+"%";
  });
 
- const coreBase="https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
- const workerSource="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/worker.js";
+ const workerURL=new URL(
+  "/render/ffmpeg-worker.js",location.origin
+ ).href;
 
- const coreURL=await toBlobURL(
-  coreBase+"/ffmpeg-core.js","text/javascript"
- );
+ // Periksa worker lokal sebelum memulai FFmpeg.
+ const workerCheck=await fetchWithTimeout(workerURL,15000);
+ if(!workerCheck.ok)throw Error("Worker lokal tidak ditemukan.");
 
- const wasmURL=await toBlobURL(
-  coreBase+"/ffmpeg-core.wasm","application/wasm"
- );
+ const workerText=await workerCheck.text();
+ if(!workerText.includes("onmessage")){
+  throw Error("File ffmpeg-worker.js tidak valid.");
+ }
 
- const classWorkerURL=await toBlobURL(
-  workerSource,"text/javascript"
- );
+ const cdnBases=[
+  "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd",
+  "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd"
+ ];
 
- await instance.load({
-  coreURL,
-  wasmURL,
-  classWorkerURL
- });
+ let loaded=false;
+ let lastError=null;
+
+ for(const base of cdnBases){
+  try{
+   setStatus("Mengunduh FFmpeg dari:\n"+base);
+
+   setProgress(0,"Memuat core encoder");
+
+   const coreBlob=await downloadBlob(
+    base+"/ffmpeg-core.js","text/javascript","Core"
+   );
+
+   const wasmBlob=await downloadBlob(
+    base+"/ffmpeg-core.wasm","application/wasm","WASM"
+   );
+
+   setStatus(
+    "File FFmpeg berhasil diunduh.\n"+
+    "Memulai WebAssembly dan worker lokal..."
+   );
+
+   const loadTimeout=new Promise((_,reject)=>{
+    setTimeout(
+     ()=>reject(Error("FFmpeg gagal dimuat dalam 120 detik.")),
+     120000
+    );
+   });
+
+   await Promise.race([
+    instance.load({
+     coreURL:coreBlob,
+     wasmURL:wasmBlob,
+     classWorkerURL:workerURL
+    }),
+    loadTimeout
+   ]);
+
+   workerBlobURL=coreBlob;
+   loaded=true;
+   break;
+
+  }catch(error){
+   lastError=error;
+   setStatus(
+    "CDN gagal:\n"+base+"\n"+
+    (error.message||String(error))+
+    "\nMencoba CDN cadangan..."
+   );
+  }
+ }
+
+ if(!loaded){
+  try{instance.terminate()}catch(e){}
+  throw Error(
+   "Tidak berhasil memuat FFmpeg dari kedua CDN.\n"+
+   (lastError?.message||"Periksa koneksi internet.")
+  );
+ }
 
  ffmpeg=instance;
+ setProgress(40,"Encoder siap");
  return ffmpeg;
 }
 
-function recordCanvas(duration){
+function recordCanvas(duration,fps){
  return new Promise((resolve,reject)=>{
   if(!canvas.captureStream||!window.MediaRecorder){
-   reject(Error("Browser tidak mendukung perekaman canvas."));
+   reject(Error("Browser tidak mendukung Canvas Recording."));
    return;
   }
 
-  const stream=canvas.captureStream(30);
+  const stream=canvas.captureStream(fps);
   const types=[
    "video/webm;codecs=vp9",
    "video/webm;codecs=vp8",
    "video/webm"
   ];
-
-  const mime=types.find(type=>MediaRecorder.isTypeSupported(type));
+  const mime=types.find(t=>MediaRecorder.isTypeSupported(t));
 
   if(!mime){
-   stream.getTracks().forEach(track=>track.stop());
-   reject(Error("Format rekaman tidak didukung."));
+   stream.getTracks().forEach(t=>t.stop());
+   reject(Error("Browser tidak mendukung WebM recording."));
    return;
   }
 
-  const recorder=new MediaRecorder(stream,{
-   mimeType:mime,
-   videoBitsPerSecond:3000000
-  });
+  let recorder;
+
+  try{
+   recorder=new MediaRecorder(stream,{
+    mimeType:mime,
+    videoBitsPerSecond:2500000
+   });
+  }catch(error){
+   stream.getTracks().forEach(t=>t.stop());
+   reject(error);
+   return;
+  }
 
   const chunks=[];
   const start=performance.now();
 
-  recorder.ondataavailable=event=>{
-   if(event.data&&event.data.size)chunks.push(event.data);
+  recorder.ondataavailable=e=>{
+   if(e.data&&e.data.size)chunks.push(e.data);
   };
 
   recorder.onerror=()=>{
-   stream.getTracks().forEach(track=>track.stop());
-   reject(Error("Perekaman video gagal."));
+   stream.getTracks().forEach(t=>t.stop());
+   reject(Error("Gagal merekam animasi."));
   };
 
   recorder.onstop=()=>{
-   stream.getTracks().forEach(track=>track.stop());
+   stream.getTracks().forEach(t=>t.stop());
    resolve(new Blob(chunks,{type:recorder.mimeType}));
   };
 
@@ -275,40 +645,58 @@ function recordCanvas(duration){
 
   function frame(now){
    const elapsed=(now-start)/1000;
-   draw(now);
+   const bounded=Math.min(duration,elapsed);
 
-   status.textContent=
-    "Merekam video: "+
-    Math.min(100,Math.floor(elapsed/duration*100))+"%";
+   draw(now,bounded);
+
+   setProgress(
+    40+(bounded/duration)*15,
+    "Merekam animasi"
+   );
 
    if(elapsed>=duration){
     recorder.stop();
     return;
    }
 
-   animationId=requestAnimationFrame(frame);
+   recordingFrame=requestAnimationFrame(frame);
   }
 
   frame(start);
  });
 }
 
-async function convertToMP4(blob){
+async function convertMP4(webm){
  const encoder=await loadFFmpeg();
 
- status.textContent="Menyiapkan file video...";
- const input=new Uint8Array(await blob.arrayBuffer());
+ setStatus("Menyiapkan file video...");
+ const bytes=new Uint8Array(await webm.arrayBuffer());
 
- await encoder.writeFile("input.webm",input);
+ await encoder.writeFile("input.webm",bytes);
 
- status.textContent="Mengonversi menjadi MP4 H.264...";
- progress.value=0;
+ const crf=$("quality").value;
+ const fps=$("fps").value;
+ const resolution=$("resolution").value;
+ const [width,height]=resolution.split("x");
+
+ setStatus(
+  "Mengonversi video ke MP4...\n"+
+  "Resolusi: "+resolution+"\n"+
+  "FPS: "+fps+"\n"+
+  "Codec: H.264"
+ );
+
+ setProgress(60,"Encoding H.264");
 
  const result=await encoder.exec([
+  "-hide_banner",
+  "-y",
   "-i","input.webm",
+  "-vf",`scale=${width}:${height}:flags=fast_bilinear,fps=${fps}`,
   "-c:v","libx264",
   "-preset","ultrafast",
-  "-crf","27",
+  "-threads","1",
+  "-crf",crf,
   "-pix_fmt","yuv420p",
   "-movflags","+faststart",
   "-an",
@@ -316,98 +704,166 @@ async function convertToMP4(blob){
  ]);
 
  if(result!==0){
-  throw Error("Konversi H.264 gagal. Periksa dukungan encoder FFmpeg.");
+  throw Error(
+   "FFmpeg gagal mengonversi video. Kode: "+result
+  );
  }
 
- const output=await encoder.readFile("output.mp4");
- const mp4=new Blob([output],{type:"video/mp4"});
+ setProgress(95,"Membaca hasil MP4");
 
- if(!mp4.size)throw Error("File MP4 kosong.");
+ const output=await encoder.readFile("output.mp4");
+ const blob=new Blob([output],{type:"video/mp4"});
+
+ if(!blob.size)throw Error("Output MP4 kosong.");
 
  try{await encoder.deleteFile("input.webm")}catch(e){}
  try{await encoder.deleteFile("output.mp4")}catch(e){}
 
- return mp4;
+ return blob;
+}
+
+function showResult(blob){
+ if(resultURL)URL.revokeObjectURL(resultURL);
+
+ resultURL=URL.createObjectURL(blob);
+
+ const video=$("resultVideo");
+ video.src=resultURL;
+
+ $("resultArea").style.display="block";
+
+ const filename=(storyboard.title||storyboard.topic||"custom-video")
+  .replace(/[^a-z0-9-_]/gi,"_").slice(0,70)+".mp4";
+
+ const link=$("downloadLink");
+ link.href=resultURL;
+ link.download=filename;
+ link.style.display="block";
+
+ setStatus(
+  "RENDER SELESAI\n"+
+  "Format: MP4\n"+
+  "Codec: H.264\n"+
+  "Resolusi: "+$("resolution").value+"\n"+
+  "Ukuran: "+(blob.size/1024/1024).toFixed(2)+" MB\n"+
+  "Nama: "+filename
+ );
 }
 
 async function renderMP4(){
  if(busy)return;
 
  busy=true;
- renderButton.disabled=true;
- previewButton.disabled=true;
- progress.value=0;
- stopAnimation();
+ stopPreview();
+
+ $("renderBtn").disabled=true;
+ $("previewBtn").disabled=true;
 
  try{
-  if(!storyboard)throw Error("Storyboard belum tersedia.");
-
-  const duration=getDuration();
-
-  if(duration>120){
-   throw Error("Durasi maksimal 120 detik untuk perangkat Android.");
+  if(!storyboard||!state.scenes.length){
+   throw Error("Storyboard belum tersedia.");
   }
 
-  status.textContent="Memulai proses render...";
-  const webm=await recordCanvas(duration);
+  if(!window.isSecureContext){
+   throw Error("Renderer memerlukan HTTPS.");
+  }
 
-  status.textContent="Rekaman selesai. Menyiapkan MP4...";
-  const mp4=await convertToMP4(webm);
+  if(state.duration>120){
+   throw Error("Durasi maksimal 120 detik.");
+  }
 
-  const url=URL.createObjectURL(mp4);
-  const link=document.createElement("a");
+  const fps=Number($("fps").value);
 
-  const filename=(storyboard.title||storyboard.topic||"custom-video")
-   .replace(/[^a-z0-9-_]/gi,"_").slice(0,70);
+  setProgress(0,"Memulai render");
+  setStatus("Merekam storyboard...");
 
-  link.href=url;
-  link.download=filename+".mp4";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
+  const webm=await recordCanvas(state.duration,fps);
 
-  status.textContent=
-   "RENDER BERHASIL\n"+
-   "Format: MP4\n"+
-   "Video codec: H.264\n"+
-   "Ukuran: "+(mp4.size/1024/1024).toFixed(2)+" MB\n"+
-   "File: "+filename+".mp4";
+  if(!webm.size){
+   throw Error("Hasil rekaman kosong.");
+  }
 
-  progress.value=100;
-  setTimeout(()=>URL.revokeObjectURL(url),120000);
+  setStatus(
+   "Rekaman selesai: "+
+   (webm.size/1024/1024).toFixed(2)+" MB\n"+
+   "Menyiapkan FFmpeg..."
+  );
+
+  const mp4=await convertMP4(webm);
+
+  showResult(mp4);
+  setProgress(100,"Selesai");
 
  }catch(error){
-  status.textContent="RENDER GAGAL\n"+(error.message||String(error));
+  setStatus(
+   "RENDER GAGAL\n"+
+   (error.message||String(error))+
+   "\n\nSilakan periksa koneksi, worker, dan memori perangkat."
+  );
+  $("progressText").textContent="Render gagal";
  }finally{
+  if(recordingFrame)cancelAnimationFrame(recordingFrame);
+  recordingFrame=null;
   busy=false;
-  renderButton.disabled=false;
-  previewButton.disabled=false;
+  $("renderBtn").disabled=false;
+  $("previewBtn").disabled=false;
  }
 }
 
-try{
+function initialize(){
  storyboard=decodeStoryboard();
 
+ state.scenes=getScenes();
+ state.duration=getTotalDuration();
+
+ if(!state.scenes.length){
+  throw Error("Storyboard tidak memiliki adegan.");
+ }
+
  const title=storyboard.title||storyboard.topic||"Custom Video";
- const firstScene=getScenes()[0];
+ const first=state.scenes[0];
 
- document.getElementById("title").textContent=title;
- document.getElementById("description").textContent=
-  firstScene.action||storyboard.action||"Storyboard siap dirender.";
+ $("videoTitle").textContent=title;
+ $("videoDescription").textContent=
+  first.action||storyboard.action||"Storyboard siap dirender.";
 
- document.getElementById("info").textContent=
-  "MP4 · H.264 · 1280 × 720 · "+getDuration().toFixed(1)+" detik";
+ $("configInfo").textContent=
+  "MP4 · H.264 · 1280 × 720 · 30 FPS · "+
+  state.duration.toFixed(1)+" detik";
 
- draw(0);
- status.textContent="Storyboard berhasil dimuat. Siap membuat MP4.";
+ $("info")?.remove();
 
-}catch(error){
- status.textContent="GAGAL MEMUAT STORYBOARD\n"+error.message;
- renderButton.disabled=true;
+ renderSceneList();
+ draw(0,0);
+
+ setStatus(
+  "Storyboard berhasil dimuat.\n"+
+  "Jumlah adegan: "+state.scenes.length+"\n"+
+  "Durasi: "+state.duration.toFixed(1)+" detik\n"+
+  "Siap untuk preview dan render MP4."
+ );
 }
 
-previewButton.addEventListener("click",preview);
-renderButton.addEventListener("click",renderMP4);
+$("previewBtn").addEventListener("click",startPreview);
+$("stopPreviewBtn").addEventListener("click",()=>{
+ stopPreview();
+ draw(0,0);
+ setStatus("Preview dihentikan.");
+});
+$("renderBtn").addEventListener("click",renderMP4);
+
+["resolution","fps","quality"].forEach(id=>{
+ $(id).addEventListener("change",updateConfig);
+});
+
+try{
+ initialize();
+}catch(error){
+ $("videoTitle").textContent="Storyboard tidak tersedia";
+ $("videoDescription").textContent="Periksa URL render.";
+ $("renderBtn").disabled=true;
+ setStatus("GAGAL MEMUAT STORYBOARD\n"+error.message);
+}
 </script>
 </body>
 </html>
